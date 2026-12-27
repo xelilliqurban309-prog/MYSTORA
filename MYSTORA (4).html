@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MYSTORA</title>
+<meta name="claude:search" content="MYSTORA süni intellekt köməkçisidir. Sual yazırsan, cavab verir, istəsən internetdə də axtarır. Bənövşəyi söhbət dizaynı var.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:#14062e;height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;color:#f4eaff;font:16px/1.55 Nunito,sans-serif;background:radial-gradient(circle at 50% -10%,#6a1fd0,#14062e 65%)}
+main{max-width:720px;height:100%;margin:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+h1{margin:0;text-align:center;font:800 1.8rem Unbounded,sans-serif;text-shadow:0 0 24px #c77dff}
+#chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;background:#ffffff14;align-self:flex-start;border-bottom-left-radius:4px}
+.m.u{align-self:flex-end;background:#8b2cf5;border-radius:18px 18px 4px 18px}
+.m a{display:block;color:#ffd166}
+form{display:flex;gap:8px}
+textarea,button{font:inherit;color:inherit;border:1px solid #9d4edd;border-radius:14px;background:#ffffff12;padding:10px 14px}
+textarea{flex:1;min-width:0;resize:none}
+button{cursor:pointer;font-weight:700;background:#9d4edd}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #ffd166}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;gap:8px;flex-wrap:wrap}
+.bar button{padding:4px 12px;background:none}
+</style>
+<style>
+body{background:radial-gradient(1px 1px at 20px 30px,#fff9,#0000) 0 0/130px 110px,radial-gradient(1px 1px at 70px 80px,#e0aaff99,#0000) 0 0/190px 170px,radial-gradient(circle at 0 0,#7b2cbf88,#0000 45%),radial-gradient(circle at 100% 100%,#d62fa066,#0000 45%),#0f0524}
+header{display:flex;align-items:center;justify-content:center;gap:12px}
+.orb{width:44px;height:44px;border-radius:50%;background:conic-gradient(#ff7ad9,#7b2cff,#4cc9f0,#ff7ad9);box-shadow:0 0 28px #b56cff;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.orb{animation:none}}
+h1{background:linear-gradient(90deg,#fff,#e0aaff,#ff9be2);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#chat{background:#ffffff0a;border:1px solid #c77dff44;border-radius:24px;padding:16px;backdrop-filter:blur(12px)}
+.m{background:linear-gradient(135deg,#3b1673,#2a0f57);border:1px solid #c77dff33;flex-shrink:0}
+.m.u{background:linear-gradient(135deg,#9d4edd,#d6409f);border:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;flex-shrink:0;margin-top:auto}
+.chips button{background:#ffffff0d;text-align:left;font-weight:400}
+.chips button:hover{background:#9d4edd55}
+form{padding:6px;border-radius:22px;background:#ffffff12;border:1px solid #c77dff77;box-shadow:0 0 24px #9d4edd55}
+textarea{border:0;background:none}
+#send{border:0;border-radius:16px;padding:0 22px;background:linear-gradient(135deg,#9d4edd,#ff5cc8)}
+</style>
+</head>
+<body>
+<main>
+<header><span class="orb" aria-hidden="true"></span><h1>MYSTORA</h1></header>
+<div id="chat" aria-live="polite"></div>
+<div class="bar">
+  <label id="webl" hidden><input type="checkbox" id="web"> İnternetdə axtar</label>
+  <span>MYSTORA səhv edə bilər.</span>
+  <button id="clear">Yeni söhbət</button>
+</div>
+<form id="form">
+  <textarea id="q" rows="2" placeholder="Sualını yaz…" aria-label="Sual"></textarea>
+  <button id="send" disabled>Göndər</button>
+</form>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const chat=$('chat');
+let sample=null,history=[],ctl=null;
+const RULES='Sənin adın MYSTORA-dır, süni intellekt köməkçisisən. MYSTORA-nın yaradıcısı Qurban Xəlillidir, o, Gəncə FRİTL-də oxuyur. Səni kimin yaratdığını soruşanda və ya Qurban Xəlilli (Qurban Xelilli) adı yazılanda bunu de. Hansı model əsasında işlədiyin barədə özün danışma; bu barədə birbaşa soruşulsa, Claude olduğunu inkar etmə və özünü ayrıca hazırlanmış model kimi təqdim etmə. İstifadəçinin dilində (adətən Azərbaycan dilində) aydın və düzgün cavab ver. Bilmədiyin şeyi uydurma. Markdown işarələrindən istifadə etmə.';
+function bubble(text,user){const d=document.createElement('div');d.className='m'+(user?' u':'');d.textContent=text;chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
+function hello(){
+  bubble('Salam! Mən MYSTORA-yam ✨ Nə soruşmaq istəyirsən?');
+  const box=document.createElement('div');box.className='chips';
+  ['🌌 Kainat necə yaranıb?','🧠 Mənə bir məntiq tapmacası ver','📚 Fotosintezi sadə izah et','💡 Maraqlı bir layihə ideyası ver'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{if(!sample||ctl)return;box.remove();$('q').value=t.slice(t.indexOf(' ')+1);$('form').requestSubmit()};box.append(b)});
+  chat.append(box);
+}
+hello();
+$('clear').onclick=()=>{if(ctl)ctl.abort();history=[];chat.replaceChildren();hello()};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('form').requestSubmit()}};
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('q').value.trim();
+  if(!text||!sample||ctl)return;
+  $('q').value='';bubble(text,true);
+  const a=bubble('Düşünürəm…'),msgs=[...history.slice(-12),{role:'user',content:text}];
+  const send=msgs.map((m,i)=>i?m:{role:m.role,content:RULES+'\n\n'+m.content});
+  const mine=ctl=new AbortController();$('send').disabled=true;
+  try{
+    const opts={signal:mine.signal,cache:false,onText:u=>{a.textContent=u.text;chat.scrollTop=chat.scrollHeight}};
+    if($('web').checked)opts.webSearch=true;
+    const r=await sample(send,opts);
+    a.textContent=r.text+(r.truncated?' …':'');
+    (r.sources||[]).slice(0,4).forEach(s=>{if(!/^https?:/.test(s.url))return;const l=document.createElement('a');l.href=s.url;l.target='_blank';l.rel='noopener';l.textContent=s.title||s.url;a.append(l)});
+    history=[...msgs,{role:'assistant',content:r.text}];
+  }catch(err){
+    if(!mine.signal.aborted){
+      a.textContent=err.code==='rate_limited'?'Limit dolub. Bir az sonra yenidən yoxla.':err.code==='not_granted'?'Cavab üçün AI icazəsi verilməlidir.':'Cavab alınmadı. Yenidən göndər.';
+      $('q').value=text;
+    }
+  }
+  if(ctl===mine){ctl=null;$('send').disabled=false}
+};
+(async()=>{
+  sample=window.claude&&claude.use?await claude.use('sample'):null;
+  if(!sample){bubble('AI bu görünüşdə əlçatan deyil. Səhifəni claude.ai hesabına daxil olaraq aç.');return}
+  $('send').disabled=false;
+  const lim=await sample.limits();$('webl').hidden=!lim.webSearch;
+})().catch(()=>{});
+</script>
+<script>
+(()=>{
+const btn=document.createElement('button');btn.type='button';btn.textContent='🎬 Video yarat';
+document.querySelector('.bar').prepend(btn);
+const note=t=>bubble(t);
+function draw(x,text,p,n,total){
+  const g=x.createLinearGradient(0,0,1280,720);g.addColorStop(0,'#14062e');g.addColorStop(1,n%2?'#8b2cf5':'#a3247f');
+  x.fillStyle=g;x.fillRect(0,0,1280,720);
+  x.fillStyle='#fff6';for(let i=0;i<70;i++){x.beginPath();x.arc((i*197+p*60)%1280,(i*113)%720,1+i%3,0,7);x.fill()}
+  x.globalAlpha=Math.min(1,p*5,(1-p)*5);x.fillStyle='#fff';x.font='bold 52px sans-serif';x.textAlign='center';
+  const lines=[''];for(const w of text.split(' ')){const s=(lines[lines.length-1]+' '+w).trim();if(x.measureText(s).width>1080&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=s}
+  lines.forEach((l,i)=>x.fillText(l,640,360+(i-(lines.length-1)/2)*72+(1-Math.min(1,p*4))*30));
+  x.globalAlpha=1;x.font='28px sans-serif';x.fillText('✨ MYSTORA',640,670);
+  x.fillStyle='#ffd166';x.fillRect(0,712,1280*(n+p)/total,8);
+}
+btn.onclick=async()=>{
+  const topic=$('q').value.trim();
+  if(!topic){note('Əvvəlcə aşağıdakı xanaya videonun mövzusunu yaz, sonra 🎬 düyməsinə bas.');return}
+  if(!sample){note('AI bu görünüşdə əlçatan deyil.');return}
+  if(!window.MediaRecorder){note('Bu brauzer video yazmağı dəstəkləmir.');return}
+  btn.disabled=true;const st=note('Ssenari hazırlanır…');
+  try{
+    const r=await sample.json('"'+topic+'" mövzusunda qısa video üçün 5 səhnə mətni yaz. Azərbaycan dilində, dəqiq, hər biri ən çox 14 söz. Yalnız JSON sətir massivi qaytar.',{cache:false});
+    const scenes=r.map(String).slice(0,6);
+    const c=document.createElement('canvas');c.width=1280;c.height=720;c.style.cssText='width:100%;border-radius:12px';
+    const x=c.getContext('2d');st.textContent='Video çəkilir, səhifəni açıq saxla…';st.append(c);chat.scrollTop=chat.scrollHeight;
+    draw(x,scenes[0],0,0,scenes.length);
+    const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const rec=new MediaRecorder(c.captureStream(30),type?{mimeType:type}:{}),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    const stopped=new Promise(res=>rec.onstop=res);rec.start();
+    const t0=performance.now(),D=3500;
+    await new Promise(res=>{const tick=now=>{const t=Math.max(0,now-t0),n=Math.floor(t/D);if(n>=scenes.length)return res();draw(x,scenes[n],(t%D)/D,n,scenes.length);requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+    rec.stop();await stopped;
+    const blob=new Blob(parts,{type:rec.mimeType}),v=document.createElement('video');
+    v.src=URL.createObjectURL(blob);v.controls=true;v.playsInline=true;v.style.cssText=c.style.cssText;
+    st.textContent='Videon hazırdır!';st.append(v);
+    const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+    if(dl){const b=document.createElement('button');b.type='button';b.textContent='⬇️ Videonu yüklə';b.onclick=()=>dl.save({filename:'mystora-video.'+(rec.mimeType.includes('mp4')?'mp4':'webm'),data:blob}).catch(()=>b.textContent='Yüklənmədi, yenidən bas');st.append(b)}
+  }catch(e){st.textContent='Video hazırlanmadı. Yenidən yoxla.'}
+  btn.disabled=false;chat.scrollTop=chat.scrollHeight;
+};
+})();
+</script>
+</body>
+</html>
